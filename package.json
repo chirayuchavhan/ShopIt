@@ -1,0 +1,27 @@
+{
+  "name": "shopit",
+  "version": "1.0.0",
+  "description": "E-commerce App",
+  "main": "app.js",
+  "type": "module",
+  "scripts": {
+    "start": "node Backend/app.js",
+    "dev": " NODE_ENV=DEVELOPMENT nodemon BackEnd/app.js",
+    "prod": " NODE_ENV=PRODUCTION nodemon BackEnd/app.js",
+    "seeder": "node BackEnd/seeder/seeder.js"
+  },
+  "author": "chirayu chavhan",
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.2.1",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.17.0",
+    "nodemailer": "^7.0.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10"
+  }
+}

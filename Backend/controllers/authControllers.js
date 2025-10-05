@@ -5,6 +5,8 @@ import ErrorHandler from "../utils/errorHandler.js";
 import sendToken from "../utils/sendToken.js";
 import sendEmail from "../utils/sendEmail.js";
 import crypto from "crypto";
+import {delete_file, upload_file} from "../utils/cloudinary.js";
+
 
 //register user => /api/register
 export const registerUser = catchAsyncErrors (async (req , res , next)=>{
@@ -37,13 +39,13 @@ export const loginUser = catchAsyncErrors (async (req , res , next)=>{
 
     //check user exist or not
     if(!user){
-        return next(new ErrorHandler('Please entry correct email' , 401));
+        return next(new ErrorHandler('Please enter correct email' , 401));
     }
 
     const isPasswordMatched =  await user.comparePassword(password);
     //check users password
     if(!isPasswordMatched){
-        return next(new ErrorHandler('Please entry correct password' , 401));
+        return next(new ErrorHandler('Please enter correct password' , 401));
     }
     // const token = user.getJwtToken();
 
@@ -67,6 +69,24 @@ export const logout = catchAsyncErrors (async (req , res , next)=>{
     });
 });
 
+//Upload user avatar => api/me/upload_avatar
+export const uploadAvatar = catchAsyncErrors (async (req , res , next)=>{
+    
+    const avatarResponse = await upload_file(req.body.avatar,"ShopIT/avatars");
+
+    if(req?.user?.avatar?.url){
+        await delete_file(req?.user?.avatar?.public_id);
+    }
+
+    const user = await User.findByIdAndUpdate(req?.user?._id, {
+        avatar : avatarResponse,
+    });
+
+    res.status(200).json({
+        user,
+    });
+});
+
 //forgot password => api/password/forgot
 export const forgotPassword = catchAsyncErrors (async (req , res , next)=>{
     
@@ -84,7 +104,7 @@ export const forgotPassword = catchAsyncErrors (async (req , res , next)=>{
     await user.save();
 
     //create reset password url
-    const resetUrl = `${process.env.FRONTEND_URL}/api/password/reset/${resetToken}`;
+    const resetUrl = `${process.env.FRONTEND_URL}/password/reset/${resetToken}`;
     
     const message = getResetPasswordTemplate(user?.name , resetUrl);
 
@@ -95,7 +115,7 @@ export const forgotPassword = catchAsyncErrors (async (req , res , next)=>{
             message,
         });
         res.status(200).json({
-            message : `Email sent to ${user.email}`,
+            message : `Email sent to : ${user.email}`,
         });
 
     }catch(error){
@@ -152,7 +172,7 @@ export const updatePassword = catchAsyncErrors(async(req, res ,next) =>{
     const user = await User.findById(req?.user?._id).select("+password");
 
     //check the previous user password
-    const isPasswordMatched = await user.comparePassword(req.body.OldPassword);
+    const isPasswordMatched = await user.comparePassword(req.body.oldPassword);
 
     if(!isPasswordMatched){
         return next(new ErrorHandler("Old password is incorrect", 400));
@@ -228,6 +248,11 @@ export const deleteUser = catchAsyncErrors(async(req, res ,next) =>{
 
    if(!user){
     return next(new ErrorHandler(`User not found with this id: ${req.params.id}`,404));
+   }
+
+//    Remove user avatar from cloudinary
+   if(user?.avatar?.public_id){
+    await delete_file(user?.avatar?.public_id);
    }
 
    await user.deleteOne();
